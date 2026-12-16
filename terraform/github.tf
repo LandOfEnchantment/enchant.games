@@ -51,17 +51,24 @@ resource "github_repository" "site" {
 # master takes no direct push: a pull request with `check` and Terraform's `plan` green (from
 # GitHub Actions only, app 15368, so a status of that name from anywhere else satisfies
 # nothing; both run on every pull request, neither path-filtered) and one
-# approval, stale approvals dismissed. No force push, no deletion. No bypass actor: the
-# owner and every agent get the same rule; owner-merge.yml approves the owner's pull
-# requests, anyone else's waits for the owner. The emergency door, when `check` itself is
-# broken and its fix cannot pass it: set enforcement to "disabled" here (or in Settings),
-# merge the fix, set it back.
+# approval, stale approvals dismissed. No force push, no deletion. One bypass actor: an
+# organization admin (the owner is the only one), and only by merging a pull request, never
+# by a push. scripts/ship.sh uses it to merge the owner's pull request once its checks pass,
+# since owner-merge.yml has failed at startup since 2026-12 (owner, 2026-12-16). Anyone
+# else's pull request waits for the owner's approval. The emergency door, when `check`
+# itself is broken and its fix cannot pass it: set enforcement to "disabled" here (or in
+# Settings), merge the fix, set it back.
 
 resource "github_repository_ruleset" "master" {
   enforcement = "active"
   name        = "master: pull requests only, check green, approved"
   repository  = github_repository.site.name
   target      = "branch"
+  bypass_actors {
+    actor_id    = 1
+    actor_type  = "OrganizationAdmin"
+    bypass_mode = "pull_request"
+  }
   conditions {
     ref_name {
       exclude = []

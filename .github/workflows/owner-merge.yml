@@ -33,6 +33,10 @@
 # start), so every merge deploys at once (owner, 2026-10-12). deploy.yml's
 # hourly run stays the safety net.
 #
+# Since 2026-12 every run of this workflow fails at startup, Dependabot's included; the
+# cause is in the organization's Actions settings. Until it runs again, scripts/ship.sh
+# merges the owner's pull request with the ruleset's organization-admin bypass.
+#
 # Needs two repository settings (terraform/github.tf holds both):
 # Actions may approve pull requests, and auto-merge is allowed.
 
