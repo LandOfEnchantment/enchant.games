@@ -17,13 +17,13 @@ resource "github_repository" "site" {
   archived                    = false
   auto_init                   = false
   delete_branch_on_merge      = true
-  description                 = "https://enchant.games"
+  description                 = "Land of Enchantment Games is an independent game studio based in New Mexico, USA."
   gitignore_template          = null
   has_discussions             = false
   has_issues                  = true
   has_projects                = true
   has_wiki                    = false
-  homepage_url                = null
+  homepage_url                = "https://enchant.games"
   is_template                 = false
   license_template            = null
   merge_commit_message        = "PR_TITLE"
