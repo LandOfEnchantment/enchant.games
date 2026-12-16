@@ -3,8 +3,10 @@
 # push (the ruleset in terraform/github.tf): every change is a pull request whose
 # `check` passes, and its merge is the deploy (deploy.yml). This pushes the checkout's
 # commits to a branch, opens its pull request (or finds the open one), arms auto-merge as
-# you, and waits for the merge or for the check that failed. owner-merge.yml approves the
-# owner's pull request; anyone else's waits for the owner's review.
+# you, and waits for the merge or for the check that failed. When every check has passed
+# and only the review is missing, and both the pull request and this gh login are the
+# owner's (user id 26800291), it merges with --admin: the ruleset lets an organization
+# admin merge a pull request without a review. Anyone else's waits for the owner's review.
 #
 #   scripts/ship.sh                    the current branch; a detached HEAD (a
 #                                      worktree) ships as agent/<worktree>
@@ -124,6 +126,10 @@ bad = [c for c in p.get("statusCheckRollup") or []
           ("FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "STARTUP_FAILURE", "ACTION_REQUIRED")]
 if bad:
     print("failed " + " ".join("%s(%s)" % (c.get("name") or c.get("context"), c.get("detailsUrl") or c.get("targetUrl") or "") for c in bad))
+elif p.get("reviewDecision") == "REVIEW_REQUIRED" and all(
+        (c.get("status") or "COMPLETED").upper() == "COMPLETED" and (c.get("state") or "SUCCESS").upper() != "PENDING"
+        for c in p.get("statusCheckRollup") or []):
+    print("review")
 else:
     print("pending " + (p.get("reviewDecision") or ""))
 ')
@@ -132,6 +138,11 @@ else:
              echo "merged #$n as ${sha:0:7}"
              exit 0 ;;
     closed) echo "#$n was closed without merging" >&2; exit 1 ;;
+    review) owner=26800291
+            if [ "$(gh api user --jq .id)" = "$owner" ] &&
+               [ "$(gh api "repos/{owner}/{repo}/pulls/$n" --jq .user.id)" = "$owner" ]; then
+              gh pr merge "$n" "$method" --admin --match-head-commit "$head"
+            fi ;;
     failed*) echo "#$n: a check failed: ${verdict#failed }" >&2
              echo "auto-merge stays armed: fix, commit, run scripts/ship.sh again (same branch, same PR)" >&2
              exit 1 ;;

@@ -79,7 +79,12 @@ class Ruleset(unittest.TestCase):
         ruleset = resource("github_repository_ruleset", "master")
         self.assertRegex(ruleset, r'enforcement\s+= "active"')
         self.assertRegex(ruleset, r'include = \["~DEFAULT_BRANCH"\]')
-        self.assertNotIn("bypass_actors", ruleset, "no bypass: the owner and every agent alike")
+        # One bypass: an organization admin (only the owner), and only through a pull
+        # request, never a push (owner, 2026-12-16). Nobody else gets one.
+        bypass = re.findall(r"bypass_actors {([^}]*)}", ruleset)
+        self.assertEqual(len(bypass), 1)
+        self.assertRegex(bypass[0], r'actor_type\s+= "OrganizationAdmin"')
+        self.assertRegex(bypass[0], r'bypass_mode = "pull_request"')
         self.assertRegex(ruleset, r"deletion\s+= true")
         self.assertRegex(ruleset, r"non_fast_forward\s+= true")
         self.assertRegex(ruleset, r"required_approving_review_count\s+= 1")
